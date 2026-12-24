@@ -341,12 +341,12 @@
       <div class="flex flex-wrap items-center gap-2.5 text-sm">
         <span class="muted-ink font-medium">Комната:</span>
         <code id="roomCodeBadge" class="px-2.5 py-1 rounded-xl bg-white/80 border border-black/10 font-bold">—</code>
-        <span id="syncDetailText" class="text-xs muted-ink">Локальный режим</span>
+        <span id="syncDetailText" class="text-xs muted-ink">Авто-синхронизация</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button id="copyShareLinkBtn" type="button"
           class="px-3.5 py-1.5 rounded-xl text-xs font-bold sticker-btn cursor-pointer">
-          🔗 Скопировать ссылку для парня
+          🔗 Скопировать постоянную ссылку
         </button>
         <button id="forceSyncBtn" type="button"
           class="px-3.5 py-1.5 rounded-xl text-xs font-bold sticker-btn cursor-pointer">
@@ -377,7 +377,7 @@
 
     <!-- Footer Note -->
     <footer class="mt-8 text-center text-xs muted-ink space-y-1">
-      <p>Состояние сохраняется в браузере (<code class="font-semibold">localStorage</code>) и синхронизируется по комнате. Подходит для GitHub Pages, Netlify Drop и Vercel.</p>
+      <p>Постоянная ссылка содержит только код комнаты (<code class="font-semibold">?room=...</code>), а прогресс и пожелания подтягиваются автоматически.</p>
     </footer>
   </div>
 
@@ -567,9 +567,9 @@
           <label class="text-xs font-bold">Канал синхронизации</label>
           <select id="syncProviderSelect"
             class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-white text-sm font-semibold">
-            <option value="cloud">Облачный авто-канал (без настройки, через ntfy.sh + хэш ссылки)</option>
+            <option value="cloud">Облачный авто-канал (без настройки, постоянная комната)</option>
             <option value="firebase">Firebase Realtime Database (свой URL базы)</option>
-            <option value="local">Только локально (вкладка / хэш ссылки)</option>
+            <option value="local">Только локально (вкладка)</option>
           </select>
         </div>
 
@@ -581,9 +581,9 @@
         </div>
 
         <div class="rounded-2xl bg-white/75 border-2 border-white p-3.5 text-xs space-y-1">
-          <div class="font-extrabold">Как это работает:</div>
-          <p class="muted-ink">• При открытии окна или изменении пожеланий состояние отправляется в комнату и подхватывается на втором устройстве каждые несколько секунд.</p>
-          <p class="muted-ink">• Ссылка с <code>#state=...</code> также переносит текущие пожелания и прогресс в мессенджере.</p>
+          <div class="font-extrabold">Как работает постоянная синхронизация:</div>
+          <p class="muted-ink">• Отправьте парню ссылку вида <code>?room=ваш-код</code> один раз — дальше оба устройства будут автоматически обмениваться прогрессом и пожеланиями.</p>
+          <p class="muted-ink">• Для надёжности на весь сезон лучше указать свой Firebase Realtime Database URL, но облачный канал работает сразу без регистрации.</p>
         </div>
       </div>
 
@@ -722,6 +722,11 @@
       return `${y}-${m}-${d}`;
     }
 
+    function sanitizeRoomCode(raw) {
+      const cleaned = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+      return cleaned || 'love-17-winter';
+    }
+
     function loadWishes() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
@@ -763,7 +768,7 @@
         if (!raw) return { room: 'love-17-winter', provider: 'cloud', firebaseUrl: '' };
         const parsed = JSON.parse(raw);
         return {
-          room: String(parsed.room || 'love-17-winter').trim() || 'love-17-winter',
+          room: sanitizeRoomCode(parsed.room || 'love-17-winter'),
           provider: ['cloud', 'firebase', 'local'].includes(parsed.provider) ? parsed.provider : 'cloud',
           firebaseUrl: String(parsed.firebaseUrl || '').trim(),
         };
@@ -791,6 +796,29 @@
     let isSpinning = false;
     let syncTimer = null;
     let broadcastChannel = null;
+
+    /* Apply ?room=... from URL query on load so permanent links always join the same room */
+    function applyQueryRoomIfPresent() {
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        const cleanRoom = sanitizeRoomCode(roomParam);
+        if (cleanRoom !== syncConfig.room) {
+          syncConfig.room = cleanRoom;
+          localStorage.setItem(STORAGE_KEY_SYNC, JSON.stringify(syncConfig));
+        }
+      } else {
+        syncUrlWithRoom(syncConfig.room);
+      }
+    }
+
+    function syncUrlWithRoom(room) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', sanitizeRoomCode(room));
+        window.history.replaceState({}, '', url.toString());
+      } catch {}
+    }
 
     /* Web Audio API sound effects */
     let audioCtx = null;
@@ -903,21 +931,7 @@
       localStorage.setItem(STORAGE_KEY_PALETTE, JSON.stringify(paletteConfig));
     }
 
-    /* Hash snapshot helpers */
-    function encodeSnapshot(payload) {
-      try {
-        const json = JSON.stringify(payload);
-        const bytes = new TextEncoder().encode(json);
-        let binary = '';
-        for (let i = 0; i < bytes.length; i += 1) {
-          binary += String.fromCharCode(bytes[i]);
-        }
-        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      } catch {
-        return '';
-      }
-    }
-
+    /* Optional legacy #state= import (for one-time migration) */
     function decodeSnapshot(encoded) {
       try {
         if (!encoded) return null;
@@ -955,23 +969,20 @@
           localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(userState));
         }
         if (snapshot.room) {
-          syncConfig.room = String(snapshot.room);
+          syncConfig.room = sanitizeRoomCode(snapshot.room);
           localStorage.setItem(STORAGE_KEY_SYNC, JSON.stringify(syncConfig));
+          syncUrlWithRoom(syncConfig.room);
         }
       } catch (err) {
         console.warn('Hash snapshot error:', err);
       }
     }
 
-    function buildShareUrl() {
-      const snap = {
-        room: syncConfig.room,
-        wishes: wishesConfig,
-        state: userState,
-      };
-      const encoded = encodeSnapshot(snap);
-      const base = window.location.href.split('#')[0];
-      return `${base}#state=${encodeURIComponent(encoded)}`;
+    function buildPermanentShareUrl() {
+      const url = new URL(window.location.href);
+      url.hash = '';
+      url.searchParams.set('room', sanitizeRoomCode(syncConfig.room));
+      return url.toString();
     }
 
     /* Sync engine */
@@ -995,14 +1006,22 @@
         status === 'error' ? 'Ошибка синка' : 'Локально';
     }
 
-    function getCloudTopicUrl() {
-      const safeRoom = encodeURIComponent(`advent17-${syncConfig.room.toLowerCase().replace(/[^a-z0-9-_]/g, '')}`);
-      return `https://ntfy.sh/${safeRoom}`;
+    function getCloudKey() {
+      return `advent17-${sanitizeRoomCode(syncConfig.room)}`;
+    }
+
+    function getCloudEndpoint() {
+      // Key-value JSON bucket by room code (no link copying needed)
+      return `https://keyvalue.immanuel.co/api/v1/KeyVal/update/${encodeURIComponent(getCloudKey())}`;
+    }
+
+    function getCloudReadEndpoint() {
+      return `https://keyvalue.immanuel.co/api/v1/KeyVal/get/${encodeURIComponent(getCloudKey())}`;
     }
 
     function getFirebaseUrl() {
       const base = syncConfig.firebaseUrl.replace(/\/+$/, '');
-      const safeRoom = encodeURIComponent(syncConfig.room);
+      const safeRoom = encodeURIComponent(sanitizeRoomCode(syncConfig.room));
       return `${base}/advent17/${safeRoom}.json`;
     }
 
@@ -1048,11 +1067,11 @@
       }
 
       if (syncConfig.provider === 'local') {
-        updateSyncUi('idle', 'Локальный режим + хэш ссылки');
+        updateSyncUi('idle', 'Локальный режим (только этот браузер)');
         return;
       }
 
-      updateSyncUi('syncing', 'Отправка изменений...');
+      updateSyncUi('syncing', 'Сохранение в комнату...');
       try {
         if (syncConfig.provider === 'firebase' && syncConfig.firebaseUrl) {
           const res = await fetch(getFirebaseUrl(), {
@@ -1063,21 +1082,27 @@
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           updateSyncUi('ok', `Firebase RTDB • ${new Date().toLocaleTimeString('ru-RU')}`);
         } else {
-          const res = await fetch(getCloudTopicUrl(), {
+          // Ensure key exists first, then update value
+          const initRes = await fetch(`https://keyvalue.immanuel.co/api/v1/KeyVal/create/${encodeURIComponent(getCloudKey())}/init`, {
             method: 'POST',
+          });
+          void initRes;
+          const res = await fetch(getCloudEndpoint(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
             body: JSON.stringify(payload),
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          updateSyncUi('ok', `Облако ntfy.sh • ${new Date().toLocaleTimeString('ru-RU')}`);
+          updateSyncUi('ok', `Авто-облако • ${new Date().toLocaleTimeString('ru-RU')}`);
         }
       } catch (err) {
         updateSyncUi('error', `Не удалось отправить (${err.message})`);
       }
     }
 
-    async function pullSyncState() {
+    async function pullSyncState(silent = false) {
       if (syncConfig.provider === 'local') {
-        updateSyncUi('idle', 'Локальный режим + хэш ссылки');
+        updateSyncUi('idle', 'Локальный режим (только этот браузер)');
         return;
       }
       try {
@@ -1087,29 +1112,27 @@
           const data = await res.json();
           if (mergeRemotePayload(data)) {
             renderGrid();
-            showNotice('Прогресс обновлён из комнаты!', 'success');
+            if (!silent) showNotice('Прогресс обновлён из комнаты!', 'success');
           }
           updateSyncUi('ok', `Firebase RTDB • ${new Date().toLocaleTimeString('ru-RU')}`);
         } else {
-          const res = await fetch(`${getCloudTopicUrl()}/json?poll=1&since=10m`, { cache: 'no-store' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const text = await res.text();
-          const lines = text.trim().split('\n').filter(Boolean);
-          let changed = false;
-          for (const line of lines) {
-            try {
-              const evt = JSON.parse(line);
-              if (evt.event === 'message' && evt.message) {
-                const parsed = JSON.parse(evt.message);
-                if (mergeRemotePayload(parsed)) changed = true;
-              }
-            } catch {}
+          const res = await fetch(getCloudReadEndpoint(), { cache: 'no-store' });
+          if (!res.ok) {
+            updateSyncUi('idle', 'Комната готова (ожидание сохранений)');
+            return;
           }
-          if (changed) {
+          const rawText = await res.text();
+          let parsed = null;
+          try {
+            parsed = JSON.parse(rawText);
+            if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+          } catch {}
+
+          if (parsed && mergeRemotePayload(parsed)) {
             renderGrid();
-            showNotice('Получены свежие изменения из комнаты!', 'success');
+            if (!silent) showNotice('Получены свежие сохранения из комнаты!', 'success');
           }
-          updateSyncUi('ok', `Облако ntfy.sh • ${new Date().toLocaleTimeString('ru-RU')}`);
+          updateSyncUi('ok', `Авто-облако • ${new Date().toLocaleTimeString('ru-RU')}`);
         }
       } catch {
         updateSyncUi('idle', 'Ожидание сети / локальный кэш');
@@ -1131,8 +1154,8 @@
         };
       }
 
-      pullSyncState();
-      syncTimer = setInterval(pullSyncState, 12000);
+      pullSyncState(true);
+      syncTimer = setInterval(() => pullSyncState(true), 7000);
     }
 
     /* Daily limit helpers */
@@ -1282,7 +1305,6 @@
         strip.appendChild(seg);
       }
 
-      // Place final result tile at index 34
       const finalSeg = strip.children[34];
       if (finalSeg) {
         const finalTile = wishesConfig.find((w) => w.id === targetId) || wishesConfig[0];
@@ -1515,33 +1537,34 @@
     });
     document.getElementById('saveSyncBtn').addEventListener('click', async () => {
       syncConfig = {
-        room: document.getElementById('syncRoomInput').value.trim() || 'love-17-winter',
+        room: sanitizeRoomCode(document.getElementById('syncRoomInput').value),
         provider: document.getElementById('syncProviderSelect').value,
         firebaseUrl: document.getElementById('firebaseUrlInput').value.trim(),
       };
       localStorage.setItem(STORAGE_KEY_SYNC, JSON.stringify(syncConfig));
+      syncUrlWithRoom(syncConfig.room);
       closeSyncModal();
       setupSyncListeners();
       await pushSyncState();
-      showNotice('Комната синхронизации подключена!', 'success');
+      showNotice('Комната подключена! Постоянная ссылка обновлена.', 'success');
     });
 
     document.getElementById('copyShareLinkBtn').addEventListener('click', () => {
-      const url = buildShareUrl();
+      const url = buildPermanentShareUrl();
       const ta = document.createElement('textarea');
       ta.value = url;
       document.body.appendChild(ta);
       ta.select();
       try {
         document.execCommand('copy');
-        showNotice('Ссылка с пожеланиями и прогрессом скопирована!', 'success');
+        showNotice('Постоянная ссылка комнаты скопирована — копировать заново не нужно!', 'success');
       } catch {
         showNotice('Не удалось скопировать автоматически.', 'error');
       }
       document.body.removeChild(ta);
     });
 
-    document.getElementById('forceSyncBtn').addEventListener('click', pullSyncState);
+    document.getElementById('forceSyncBtn').addEventListener('click', () => pullSyncState(false));
 
     /* Admin actions */
     document.getElementById('openAdminBtn').addEventListener('click', openAdminModal);
@@ -1564,7 +1587,7 @@
       closeAdminModal();
       renderGrid();
       await pushSyncState();
-      showNotice('Пожелания и шансы сохранены!', 'success');
+      showNotice('Пожелания и шансы сохранены и отправлены в комнату!', 'success');
     });
 
     document.getElementById('resetProgressBtn').addEventListener('click', async () => {
@@ -1617,6 +1640,7 @@
     /* Initial boot */
     applyPalette(paletteConfig);
     applyHashSnapshotIfPresent();
+    applyQueryRoomIfPresent();
     renderGrid();
     setupSyncListeners();
   </script>
