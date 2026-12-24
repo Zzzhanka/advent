@@ -1007,16 +1007,12 @@
     }
 
     function getCloudKey() {
-      return `advent17-${sanitizeRoomCode(syncConfig.room)}`;
+      return `advent17_${sanitizeRoomCode(syncConfig.room)}`;
     }
 
-    function getCloudEndpoint() {
-      // Key-value JSON bucket by room code (no link copying needed)
-      return `https://keyvalue.immanuel.co/api/v1/KeyVal/update/${encodeURIComponent(getCloudKey())}`;
-    }
-
-    function getCloudReadEndpoint() {
-      return `https://keyvalue.immanuel.co/api/v1/KeyVal/get/${encodeURIComponent(getCloudKey())}`;
+    function getNtfyUrl() {
+      // Public pub/sub topic for room state (works without API keys or /create step)
+      return `https://ntfy.sh/${encodeURIComponent(getCloudKey())}`;
     }
 
     function getFirebaseUrl() {
@@ -1073,30 +1069,31 @@
 
       updateSyncUi('syncing', 'Сохранение в комнату...');
       try {
-        if (syncConfig.provider === 'firebase' && syncConfig.firebaseUrl) {
+        if (syncConfig.provider === 'firebase') {
+          if (!syncConfig.firebaseUrl) {
+            throw new Error('не указан URL Firebase RTDB');
+          }
           const res = await fetch(getFirebaseUrl(), {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error(`Firebase HTTP ${res.status}`);
           updateSyncUi('ok', `Firebase RTDB • ${new Date().toLocaleTimeString('ru-RU')}`);
         } else {
-          // Ensure key exists first, then update value
-          const initRes = await fetch(`https://keyvalue.immanuel.co/api/v1/KeyVal/create/${encodeURIComponent(getCloudKey())}/init`, {
-            method: 'POST',
-          });
-          void initRes;
-          const res = await fetch(getCloudEndpoint(), {
+          // ntfy.sh accepts plain-text JSON POST without pre-creating a bucket
+          const res = await fetch(getNtfyUrl(), {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
             body: JSON.stringify(payload),
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          updateSyncUi('ok', `Авто-облако • ${new Date().toLocaleTimeString('ru-RU')}`);
+          if (!res.ok) throw new Error(`ntfy HTTP ${res.status}`);
+          updateSyncUi('ok', `ntfy облако • ${new Date().toLocaleTimeString('ru-RU')}`);
         }
       } catch (err) {
-        updateSyncUi('error', `Не удалось отправить (${err.message})`);
+        const msg = err?.message || 'сеть/CORS';
+        updateSyncUi('error', `Ошибка синка: ${msg}`);
+        showNotice(`Не удалось синхронизировать комнату (${msg}). Для надёжности можно подключить Firebase RTDB.`, 'error');
       }
     }
 
@@ -1106,36 +1103,48 @@
         return;
       }
       try {
-        if (syncConfig.provider === 'firebase' && syncConfig.firebaseUrl) {
+        if (syncConfig.provider === 'firebase') {
+          if (!syncConfig.firebaseUrl) {
+            updateSyncUi('error', 'Укажите URL Firebase RTDB');
+            return;
+          }
           const res = await fetch(getFirebaseUrl(), { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           if (mergeRemotePayload(data)) {
             renderGrid();
-            if (!silent) showNotice('Прогресс обновлён из комнаты!', 'success');
+            if (!silent) showNotice('Прогресс обновлён из Firebase!', 'success');
           }
           updateSyncUi('ok', `Firebase RTDB • ${new Date().toLocaleTimeString('ru-RU')}`);
         } else {
-          const res = await fetch(getCloudReadEndpoint(), { cache: 'no-store' });
-          if (!res.ok) {
-            updateSyncUi('idle', 'Комната готова (ожидание сохранений)');
-            return;
-          }
+          // Fetch recent messages from ntfy JSON stream and pick the newest valid snapshot
+          const res = await fetch(`${getNtfyUrl()}/json?poll=1&since=48h`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const rawText = await res.text();
-          let parsed = null;
-          try {
-            parsed = JSON.parse(rawText);
-            if (typeof parsed === 'string') parsed = JSON.parse(parsed);
-          } catch {}
+          const lines = rawText.split('\n').map((l) => l.trim()).filter(Boolean);
 
-          if (parsed && mergeRemotePayload(parsed)) {
+          let latestPayload = null;
+          for (const line of lines) {
+            try {
+              const envelope = JSON.parse(line);
+              if (envelope.event !== 'message' || !envelope.message) continue;
+              const candidate = JSON.parse(envelope.message);
+              if (candidate && Number(candidate.updatedAt) > (latestPayload?.updatedAt || 0)) {
+                latestPayload = candidate;
+              }
+            } catch {}
+          }
+
+          if (latestPayload && mergeRemotePayload(latestPayload)) {
             renderGrid();
             if (!silent) showNotice('Получены свежие сохранения из комнаты!', 'success');
           }
-          updateSyncUi('ok', `Авто-облако • ${new Date().toLocaleTimeString('ru-RU')}`);
+          updateSyncUi('ok', `ntfy облако • ${new Date().toLocaleTimeString('ru-RU')}`);
         }
-      } catch {
-        updateSyncUi('idle', 'Ожидание сети / локальный кэш');
+      } catch (err) {
+        const msg = err?.message || 'ошибка сети';
+        updateSyncUi('error', `Ошибка чтения: ${msg}`);
+        if (!silent) showNotice(`Не удалось обновить комнату (${msg}).`, 'error');
       }
     }
 
