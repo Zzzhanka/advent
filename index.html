@@ -282,12 +282,6 @@
           <span>Палитра</span>
         </button>
 
-        <button id="syncModalBtn" type="button"
-          class="px-3.5 py-2.5 rounded-2xl text-sm font-bold sticker-btn flex items-center gap-2 cursor-pointer">
-          <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-          <span id="syncStatusLabel">Синхронизация</span>
-        </button>
-
         <button id="soundToggleBtn" type="button"
           class="px-3.5 py-2.5 rounded-2xl text-sm font-bold sticker-btn flex items-center gap-2 cursor-pointer"
           title="Включить или выключить звуки">
@@ -295,17 +289,15 @@
           <span id="soundLabel">Звук: Вкл</span>
         </button>
 
-        <button id="overrideToggleBtn" type="button"
-          class="px-3.5 py-2.5 rounded-2xl text-sm font-bold sticker-btn flex items-center gap-2 cursor-pointer">
-          <span>⚡</span>
-          <span>Тест / Снять лимит дня</span>
-        </button>
-
-        <button id="openAdminBtn" type="button"
+        <div id="adminTools" class="hidden flex items-center gap-2">
+          <input id="grantInput" type="number" value="50" class="w-24 px-3 py-2 rounded-xl" />
+          <button id="grantBtn" type="button" class="px-4 py-2.5 rounded-2xl text-sm font-bold sticker-btn">Начислить ❄️</button>
+          <button id="openAdminBtn" type="button"
           class="px-4 py-2.5 rounded-2xl text-sm font-bold accent-grad-btn flex items-center gap-2 cursor-pointer">
           <span>🛠️</span>
           <span>Пожелания и шансы</span>
         </button>
+        </div>
       </div>
     </header>
 
@@ -321,7 +313,7 @@
 
       <div class="rounded-3xl panel-surface sticker-cut washi-tape p-4 flex items-center justify-between" style="transform: rotate(0.7deg);">
         <div>
-          <div class="text-xs uppercase tracking-wider muted-ink font-semibold">Лимит на сегодня</div>
+          <div class="text-xs uppercase tracking-wider muted-ink font-semibold">Баланс</div>
           <div id="dailyLimitStatus" class="text-lg font-extrabold mt-0.5">Доступен 1 подарок</div>
         </div>
         <div class="w-12 h-12 rounded-2xl sticker-btn flex items-center justify-center text-2xl">🗓️</div>
@@ -368,7 +360,6 @@
         <div class="flex items-center gap-4 text-xs muted-ink font-semibold">
           <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-md border-2 border-white" style="background: var(--accent-primary);"></span>Доступно</span>
           <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-md border-2 border-white bg-emerald-400"></span>Открыто</span>
-          <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-md border-2 border-white bg-slate-400"></span>Лимит дня</span>
         </div>
       </div>
 
@@ -517,6 +508,10 @@
           </div>
         </div>
 
+        <label id="betBox" class="block text-sm font-bold">Ставка: <span id="betValue"></span> ❄️
+          <input id="betInput" type="range" min="1" class="w-full" />
+        </label>
+
         <div id="confirmActions" class="flex flex-col sm:flex-row gap-3 pt-1">
           <button id="cancelSpinBtn" type="button"
             class="flex-1 py-3 px-4 rounded-2xl font-bold sticker-btn cursor-pointer">
@@ -534,68 +529,6 @@
             Принять пожелание и вернуться на карту
           </button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Sync Settings Modal -->
-  <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-    <div class="w-full max-w-xl rounded-[2rem] panel-surface sticker-cut overflow-hidden">
-      <div class="flex items-center justify-between px-6 py-4 border-b border-black/10">
-        <div>
-          <div class="text-xs uppercase tracking-wider font-bold text-emerald-700">Общий доступ</div>
-          <h2 class="text-xl font-extrabold">Синхронизация с парнем</h2>
-        </div>
-        <button id="closeSyncBtn" type="button"
-          class="w-9 h-9 rounded-xl sticker-btn flex items-center justify-center cursor-pointer">✕</button>
-      </div>
-
-      <div class="p-6 space-y-4">
-        <div class="space-y-1.5">
-          <label class="text-xs font-bold">Код комнаты (одинаковый у вас обоих)</label>
-          <div class="flex gap-2">
-            <input id="syncRoomInput" type="text" placeholder="например: love-17-winter"
-              class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border-2 border-white text-sm font-semibold" />
-            <button id="generateRoomCodeBtn" type="button"
-              class="px-3.5 py-2.5 rounded-xl text-xs font-bold sticker-btn cursor-pointer">
-              Новый код
-            </button>
-          </div>
-        </div>
-
-        <div class="space-y-1.5">
-          <label class="text-xs font-bold">Канал синхронизации</label>
-          <select id="syncProviderSelect"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-white text-sm font-semibold">
-            <option value="cloud">Облачный авто-канал (без настройки, постоянная комната)</option>
-            <option value="firebase">Firebase Realtime Database (свой URL базы)</option>
-            <option value="local">Только локально (вкладка)</option>
-          </select>
-        </div>
-
-        <div id="firebaseUrlBox" class="hidden space-y-1.5">
-          <label class="text-xs font-bold">Firebase Realtime Database URL</label>
-          <input id="firebaseUrlInput" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-white text-sm" />
-          <p class="text-xs muted-ink">Правила RTDB должны разрешать чтение/запись по пути <code>advent17/&lt;roomCode&gt;</code>.</p>
-        </div>
-
-        <div class="rounded-2xl bg-white/75 border-2 border-white p-3.5 text-xs space-y-1">
-          <div class="font-extrabold">Как работает постоянная синхронизация:</div>
-          <p class="muted-ink">• Отправьте парню ссылку вида <code>?room=ваш-код</code> один раз — дальше оба устройства будут автоматически обмениваться прогрессом и пожеланиями.</p>
-          <p class="muted-ink">• Для надёжности на весь сезон лучше указать свой Firebase Realtime Database URL, но облачный канал работает сразу без регистрации.</p>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-black/10 bg-white/40">
-        <button id="cancelSyncBtn" type="button"
-          class="px-4 py-2.5 rounded-2xl text-sm font-bold sticker-btn cursor-pointer">
-          Отмена
-        </button>
-        <button id="saveSyncBtn" type="button"
-          class="px-5 py-2.5 rounded-2xl text-sm font-extrabold bg-emerald-500 text-white border-2 border-white cursor-pointer">
-          Подключить и синхронизировать
-        </button>
       </div>
     </div>
   </div>
@@ -985,192 +918,77 @@
       return url.toString();
     }
 
-    /* Sync engine */
-    function updateSyncUi(status, detail) {
-      const dot = document.getElementById('syncDot');
-      const label = document.getElementById('syncStatusLabel');
-      const detailEl = document.getElementById('syncDetailText');
-      const badge = document.getElementById('roomCodeBadge');
+    /* Sync engine (Firebase) */
+    // ВСТАВЬ сюда адрес своей Firebase Realtime Database
+    const DB_URL = '';
+    const FALLBACK = true; // при проигрыше открывать случайное окно
+    const IS_ADMIN = new URLSearchParams(location.search).get('role') === 'admin';
+    let remote = {};
+    let adminReady = false;
+    const balance = () => (remote.granted || 0) - (remote.spent || 0);
+    const chanceFor = (tile, bet) => Math.min(90, Math.round(bet / (tile.price || 100) * 100));
+    const demoKey = () => `advent17_demo_${syncConfig.room}`;
+    const dbUrl = () => `${DB_URL.replace(/\/+$/, '')}/advent17/${syncConfig.room}.json`;
 
-      badge.textContent = syncConfig.room;
-      detailEl.textContent = detail;
-
-      dot.className = 'w-2.5 h-2.5 rounded-full ' + (
-        status === 'ok' ? 'bg-emerald-500' :
-        status === 'syncing' ? 'bg-amber-400 animate-pulse' :
-        status === 'error' ? 'bg-rose-500' : 'bg-slate-400'
-      );
-      label.textContent =
-        status === 'ok' ? 'Синхронизировано' :
-        status === 'syncing' ? 'Синхронизация...' :
-        status === 'error' ? 'Ошибка синка' : 'Локально';
+    async function dbGet() {
+      if (!DB_URL) return JSON.parse(localStorage.getItem(demoKey()) || '{}');
+      const res = await fetch(dbUrl(), { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()) || {};
     }
 
-    function getCloudKey() {
-      return `advent17_${sanitizeRoomCode(syncConfig.room)}`;
-    }
-
-    function getNtfyUrl() {
-      // Public pub/sub topic for room state (works without API keys or /create step)
-      return `https://ntfy.sh/${encodeURIComponent(getCloudKey())}`;
-    }
-
-    function getFirebaseUrl() {
-      const base = syncConfig.firebaseUrl.replace(/\/+$/, '');
-      const safeRoom = encodeURIComponent(sanitizeRoomCode(syncConfig.room));
-      return `${base}/advent17/${safeRoom}.json`;
-    }
-
-    function mergeRemotePayload(payload) {
-      if (!payload || typeof payload !== 'object') return false;
-      let changed = false;
-
-      const remoteUpdated = Number(payload.updatedAt) || 0;
-      if (remoteUpdated > (userState.updatedAt || 0)) {
-        if (Array.isArray(payload.wishes) && payload.wishes.length === TOTAL_TILES) {
-          wishesConfig = payload.wishes;
-          localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(wishesConfig));
-          changed = true;
+    async function dbPatch(patch, inc = {}) {
+      if (DB_URL) {
+        for (const k in inc) patch[k] = { '.sv': { increment: inc[k] } };
+        const res = await fetch(dbUrl(), { method: 'PATCH', body: JSON.stringify(patch) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } else {
+        const data = await dbGet();
+        for (const k in inc) patch[k] = (data[k] || 0) + inc[k];
+        for (const k in patch) {
+          const [a, b] = k.split('/');
+          if (b) (data[a] ||= {})[b] = patch[k]; else data[a] = patch[k];
         }
-        if (payload.state && typeof payload.state === 'object') {
-          userState = {
-            opened: payload.state.opened || {},
-            lastOpenedDate: payload.state.lastOpenedDate || null,
-            overrideLimit: Boolean(payload.state.overrideLimit),
-            updatedAt: remoteUpdated,
-          };
-          localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(userState));
-          changed = true;
-        }
+        localStorage.setItem(demoKey(), JSON.stringify(data));
       }
-      return changed;
+      await pullSyncState();
     }
 
-    async function pushSyncState() {
-      userState.updatedAt = Date.now();
-      localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(userState));
-      localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(wishesConfig));
-
-      const payload = {
-        room: syncConfig.room,
-        updatedAt: userState.updatedAt,
-        wishes: wishesConfig,
-        state: userState,
-      };
-
-      if (broadcastChannel) {
-        try { broadcastChannel.postMessage(payload); } catch {}
-      }
-
-      if (syncConfig.provider === 'local') {
-        updateSyncUi('idle', 'Локальный режим (только этот браузер)');
-        return;
-      }
-
-      updateSyncUi('syncing', 'Сохранение в комнату...');
-      try {
-        if (syncConfig.provider === 'firebase') {
-          if (!syncConfig.firebaseUrl) {
-            throw new Error('не указан URL Firebase RTDB');
-          }
-          const res = await fetch(getFirebaseUrl(), {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          if (!res.ok) throw new Error(`Firebase HTTP ${res.status}`);
-          updateSyncUi('ok', `Firebase RTDB • ${new Date().toLocaleTimeString('ru-RU')}`);
-        } else {
-          // ntfy.sh accepts plain-text JSON POST without pre-creating a bucket
-          const res = await fetch(getNtfyUrl(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-            body: JSON.stringify(payload),
-          });
-          if (!res.ok) throw new Error(`ntfy HTTP ${res.status}`);
-          updateSyncUi('ok', `ntfy облако • ${new Date().toLocaleTimeString('ru-RU')}`);
-        }
-      } catch (err) {
-        const msg = err?.message || 'сеть/CORS';
-        updateSyncUi('error', `Ошибка синка: ${msg}`);
-        showNotice(`Не удалось синхронизировать комнату (${msg}). Для надёжности можно подключить Firebase RTDB.`, 'error');
-      }
+    async function pullSyncState() {
+      remote = await dbGet();
+      if (remote.wishes) wishesConfig = Object.values(remote.wishes);
+      userState.opened = {};
+      Object.entries(remote.opened || {}).forEach(([k, v]) => { if (v) userState.opened[k.replace('w', '')] = v; });
+      renderGrid();
+      document.getElementById('roomCodeBadge').textContent = syncConfig.room;
+      document.getElementById('syncDetailText').textContent = DB_URL ? 'Синхронизировано' : 'Демо: только этот браузер';
     }
 
-    async function pullSyncState(silent = false) {
-      if (syncConfig.provider === 'local') {
-        updateSyncUi('idle', 'Локальный режим (только этот браузер)');
-        return;
-      }
-      try {
-        if (syncConfig.provider === 'firebase') {
-          if (!syncConfig.firebaseUrl) {
-            updateSyncUi('error', 'Укажите URL Firebase RTDB');
-            return;
-          }
-          const res = await fetch(getFirebaseUrl(), { cache: 'no-store' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          if (mergeRemotePayload(data)) {
-            renderGrid();
-            if (!silent) showNotice('Прогресс обновлён из Firebase!', 'success');
-          }
-          updateSyncUi('ok', `Firebase RTDB • ${new Date().toLocaleTimeString('ru-RU')}`);
-        } else {
-          // Fetch recent messages from ntfy JSON stream and pick the newest valid snapshot
-          const res = await fetch(`${getNtfyUrl()}/json?poll=1&since=48h`, { cache: 'no-store' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const rawText = await res.text();
-          const lines = rawText.split('\n').map((l) => l.trim()).filter(Boolean);
+    const safePull = () => pullSyncState().catch((e) => showNotice(`Нет связи с базой (${e.message})`, 'error'));
 
-          let latestPayload = null;
-          for (const line of lines) {
-            try {
-              const envelope = JSON.parse(line);
-              if (envelope.event !== 'message' || !envelope.message) continue;
-              const candidate = JSON.parse(envelope.message);
-              if (candidate && Number(candidate.updatedAt) > (latestPayload?.updatedAt || 0)) {
-                latestPayload = candidate;
-              }
-            } catch {}
-          }
-
-          if (latestPayload && mergeRemotePayload(latestPayload)) {
-            renderGrid();
-            if (!silent) showNotice('Получены свежие сохранения из комнаты!', 'success');
-          }
-          updateSyncUi('ok', `ntfy облако • ${new Date().toLocaleTimeString('ru-RU')}`);
-        }
-      } catch (err) {
-        const msg = err?.message || 'ошибка сети';
-        updateSyncUi('error', `Ошибка чтения: ${msg}`);
-        if (!silent) showNotice(`Не удалось обновить комнату (${msg}).`, 'error');
-      }
+    async function pinHash(pin) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(syncConfig.room + pin));
+      return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
     }
 
-    function setupSyncListeners() {
-      if (syncTimer) clearInterval(syncTimer);
-      if (broadcastChannel) {
-        try { broadcastChannel.close(); } catch {}
+    async function setupSyncListeners() {
+      await safePull();
+      if (IS_ADMIN) {
+        const pin = prompt(remote.pin ? 'PIN-код' : 'Придумай PIN-код');
+        if (!pin) return;
+        const hash = await pinHash(pin);
+        if (remote.pin && remote.pin !== hash) return showNotice('Неверный PIN', 'error');
+        // первый вход: переносим пожелания, сохранённые в этом браузере
+        if (!remote.pin) await dbPatch({ pin: hash, wishes: wishesConfig });
+        adminReady = true;
+        document.getElementById('adminTools').classList.remove('hidden');
       }
-
-      if ('BroadcastChannel' in window) {
-        broadcastChannel = new BroadcastChannel(`advent17_${syncConfig.room}`);
-        broadcastChannel.onmessage = (event) => {
-          if (mergeRemotePayload(event.data)) {
-            renderGrid();
-          }
-        };
-      }
-
-      pullSyncState(true);
-      syncTimer = setInterval(() => pullSyncState(true), 7000);
+      setInterval(() => { if (!isSpinning) safePull(); }, 5000);
     }
 
     /* Daily limit helpers */
     function hasOpenedToday() {
-      if (userState.overrideLimit) return false;
-      return userState.lastOpenedDate === getTodayKey();
+      return false;
     }
 
     function getClosedTileIds() {
@@ -1187,22 +1005,8 @@
       const blockedByDay = hasOpenedToday();
 
       document.getElementById('openedCountText').textContent = `${openedCount} / ${TOTAL_TILES}`;
-      document.getElementById('dailyLimitStatus').textContent =
-        userState.overrideLimit
-          ? 'Без ограничений (тест)'
-          : blockedByDay
-            ? 'Сегодня уже открыто'
-            : 'Доступен 1 подарок';
-
-      const modeBadge = document.getElementById('modeBadgeText');
-      const overrideBtn = document.getElementById('overrideToggleBtn');
-      if (userState.overrideLimit) {
-        modeBadge.textContent = 'Тест (лимит снят)';
-        overrideBtn.classList.add('ring-2', 'ring-amber-400');
-      } else {
-        modeBadge.textContent = 'Обычный (1/день)';
-        overrideBtn.classList.remove('ring-2', 'ring-amber-400');
-      }
+      document.getElementById('dailyLimitStatus').textContent = `${balance()} ❄️`;
+      document.getElementById('modeBadgeText').textContent = IS_ADMIN ? 'Хозяйка' : 'Игрок';
 
       grid.innerHTML = '';
       wishesConfig.forEach((tile) => {
@@ -1226,7 +1030,7 @@
             <div class="text-xs font-extrabold ${
               isOpened ? 'text-emerald-700' : isLocked ? 'text-slate-600' : ''
             }" style="${!isOpened && !isLocked ? 'color: var(--accent-secondary);' : ''}">
-              ${isOpened ? '✓ Открыто' : isLocked ? 'До завтра' : `Шанс ${tile.chance}%`}
+              ${isOpened ? '✓ Открыто' : isLocked ? 'До завтра' : `Цена ${tile.price || 100} ❄️`}
             </div>
             <div class="text-xs muted-ink mt-1 line-clamp-2 font-medium">
               ${isOpened ? `«${openedInfo.wish}»` : 'Нажми для рулетки'}
@@ -1265,9 +1069,20 @@
       document.getElementById('modalTitle').textContent = `Окно #${tile.id}`;
       document.getElementById('modalTileArt').textContent = alreadyOpened ? savedEmoji : tile.emoji;
       document.getElementById('modalTileNameHint').textContent = `Окно #${tile.id}`;
-      document.getElementById('modalChanceValue').textContent = `${tile.chance}%`;
-
-      buildRouletteStrip(tile.id, tile.chance);
+      const input = document.getElementById('betInput');
+      const max = Math.max(0, Math.min(balance(), Math.ceil((tile.price || 100) * 0.9)));
+      input.max = max || 1;
+      input.value = Math.ceil(max / 2) || 1;
+      input.oninput = () => {
+        if (isSpinning) return;
+        const chance = max ? chanceFor(tile, Number(input.value)) : 0;
+        document.getElementById('betValue').textContent = max ? input.value : 0;
+        document.getElementById('modalChanceValue').textContent = `${chance}%`;
+        buildRouletteStrip(tile.id, chance);
+      };
+      input.oninput();
+      document.getElementById('betBox').classList.toggle('hidden', alreadyOpened);
+      document.getElementById('startSpinBtn').disabled = !max;
 
       const revealBox = document.getElementById('revealBox');
       const confirmActions = document.getElementById('confirmActions');
@@ -1332,87 +1147,45 @@
     async function spinRoulette() {
       if (isSpinning || selectedTileId === null) return;
       isSpinning = true;
-
-      const selectedTile = wishesConfig.find((w) => w.id === selectedTileId) || wishesConfig[0];
-      const roll = Math.random() * 100;
-      const success = roll < selectedTile.chance;
-
-      let awardedTile = selectedTile;
-      if (!success) {
-        const closedIds = getClosedTileIds().filter((id) => id !== selectedTile.id);
-        const pool = closedIds.length > 0 ? closedIds : getClosedTileIds();
-        const fallbackId = pool[Math.floor(Math.random() * pool.length)] || selectedTile.id;
-        awardedTile = wishesConfig.find((w) => w.id === fallbackId) || selectedTile;
-      }
-
-      const strip = document.getElementById('rouletteStrip');
-      const segWidth = 86;
-      const finalSeg = strip.children[34];
-      if (finalSeg) {
-        finalSeg.innerHTML = `<span class="text-xl">${awardedTile.emoji}</span><span class="text-[11px] font-extrabold text-amber-300">#${awardedTile.id}</span>`;
-      }
-
-      const trackWidth = strip.parentElement.clientWidth || 520;
-      const jitter = (Math.random() - 0.5) * 28;
-      const targetOffset = 34 * segWidth + segWidth / 2 - trackWidth / 2 + jitter;
-
-      document.getElementById('confirmActions').classList.add('hidden');
-
-      let lastTickIdx = -1;
-      const startTime = performance.now();
-      const duration = 3400;
-
-      await new Promise((resolve) => {
-        function anim(now) {
-          const t = Math.min(1, (now - startTime) / duration);
-          const eased = 1 - Math.pow(1 - t, 3.2);
-          const currentX = targetOffset * eased;
-          strip.style.transform = `translateX(-${currentX}px)`;
-
-          const tickIdx = Math.floor((currentX + trackWidth / 2) / segWidth);
-          if (tickIdx !== lastTickIdx) {
-            lastTickIdx = tickIdx;
-            playTickSound();
-          }
-
-          if (t < 1) {
-            requestAnimationFrame(anim);
-          } else {
-            resolve();
-          }
+      const bet = Number(document.getElementById('betInput').value);
+      let tile, awarded, success, roll;
+      try {
+        await pullSyncState();
+        tile = wishesConfig.find((w) => w.id === selectedTileId);
+        if (bet < 1 || bet > balance() || userState.opened[tile.id]) throw new Error('не хватает снежинок или окно уже открыто');
+        roll = Math.random() * 100;
+        success = roll < chanceFor(tile, bet);
+        awarded = success ? tile : null;
+        if (!success && FALLBACK) {
+          const pool = getClosedTileIds().filter((id) => id !== tile.id);
+          const id = pool[Math.floor(Math.random() * pool.length)];
+          awarded = wishesConfig.find((w) => w.id === id) || null;
         }
-        requestAnimationFrame(anim);
-      });
-
-      const todayKey = getTodayKey();
-      userState.opened[String(awardedTile.id)] = {
-        wish: awardedTile.wish,
-        wasUpgrade: success,
-        openedAt: todayKey,
-      };
-      if (!userState.overrideLimit) {
-        userState.lastOpenedDate = todayKey;
+        // сохраняем до анимации, чтобы перезагрузка не отменяла ставку
+        const patch = awarded ? { [`opened/w${awarded.id}`]: { wish: awarded.wish, wasUpgrade: success } } : {};
+        await dbPatch(patch, { spent: bet });
+      } catch (e) {
+        isSpinning = false;
+        return showNotice(`Не получилось: ${e.message}`, 'error');
       }
+      document.getElementById('confirmActions').classList.add('hidden');
+      document.getElementById('betBox').classList.add('hidden');
+      const strip = document.getElementById('rouletteStrip');
+      const shown = awarded || { emoji: '💨', id: '—' };
+      strip.children[34].innerHTML = `<span class="text-xl">${shown.emoji}</span><span class="text-[11px] font-extrabold text-amber-300">#${shown.id}</span>`;
+      const offset = 34 * 86 + 43 - (strip.parentElement.clientWidth || 520) / 2;
+      strip.style.transition = 'transform 3.4s cubic-bezier(.15,.7,.1,1)';
+      strip.style.transform = `translateX(-${offset}px)`;
+      await new Promise((r) => setTimeout(r, 3500));
 
-      const revealBox = document.getElementById('revealBox');
+      document.getElementById('revealBox').classList.remove('hidden');
       const badge = document.getElementById('revealBadge');
-      revealBox.classList.remove('hidden');
-      badge.textContent = success
-        ? `🎉 Успех апгрейда (${selectedTile.chance}%)! Выпало окно #${awardedTile.id}`
-        : `🎲 Шанс не сыграл — фолбэк выдал окно #${awardedTile.id}`;
-      badge.className = success
-        ? 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
-        : 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900';
-
-      document.getElementById('revealTileNum').textContent = `${awardedTile.emoji} Пожелание из окна #${awardedTile.id}`;
-      document.getElementById('revealWish').textContent = awardedTile.wish;
+      badge.textContent = success ? '🎉 Апгрейд удался!' : awarded ? '🎲 Мимо, но выпало другое окно' : '💨 Мимо, ставка сгорела';
+      badge.className = 'inline-flex px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900';
+      document.getElementById('revealTileNum').textContent = awarded ? `Пожелание из окна #${awarded.id}` : '';
+      document.getElementById('revealWish').textContent = awarded ? awarded.wish : 'Попробуй ещё раз';
       document.getElementById('doneActions').classList.remove('hidden');
-
-      playWinSound(success);
-      launchConfetti();
-      renderGrid();
-      await pushSyncState();
-
+      if (awarded) { playWinSound(success); launchConfetti(); }
       isSpinning = false;
     }
 
@@ -1430,8 +1203,8 @@
               <input type="text" data-field="emoji" data-id="${tile.id}" value="${tile.emoji}"
                 class="w-12 px-2 py-1 rounded-lg border border-black/15 text-center text-sm bg-white" />
               <label class="text-xs font-bold flex items-center gap-1">
-                <span>%</span>
-                <input type="number" min="1" max="100" data-field="chance" data-id="${tile.id}" value="${tile.chance}"
+                <span>Цена</span>
+                <input type="number" min="1" data-field="chance" data-id="${tile.id}" value="${tile.price || 100}"
                   class="w-16 px-2 py-1 rounded-lg border border-black/15 text-sm bg-white" />
               </label>
             </div>
@@ -1463,16 +1236,6 @@
       soundEnabled = !soundEnabled;
       document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
       document.getElementById('soundLabel').textContent = soundEnabled ? 'Звук: Вкл' : 'Звук: Выкл';
-    });
-
-    document.getElementById('overrideToggleBtn').addEventListener('click', async () => {
-      userState.overrideLimit = !userState.overrideLimit;
-      renderGrid();
-      await pushSyncState();
-      showNotice(
-        userState.overrideLimit ? 'Тестовый режим включён: лимит дня снят.' : 'Обычный режим: 1 открытие в день.',
-        'info'
-      );
     });
 
     /* Palette modal */
@@ -1517,49 +1280,10 @@
       showNotice('Палитра обновлена!', 'success');
     });
 
-    /* Sync modal */
-    function openSyncModal() {
-      document.getElementById('syncRoomInput').value = syncConfig.room;
-      document.getElementById('syncProviderSelect').value = syncConfig.provider;
-      document.getElementById('firebaseUrlInput').value = syncConfig.firebaseUrl;
-      document.getElementById('firebaseUrlBox').classList.toggle('hidden', syncConfig.provider !== 'firebase');
-      const modal = document.getElementById('syncModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeSyncModal() {
-      const modal = document.getElementById('syncModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    document.getElementById('syncModalBtn').addEventListener('click', openSyncModal);
-    document.getElementById('closeSyncBtn').addEventListener('click', closeSyncModal);
-    document.getElementById('cancelSyncBtn').addEventListener('click', closeSyncModal);
-    document.getElementById('syncProviderSelect').addEventListener('change', (e) => {
-      document.getElementById('firebaseUrlBox').classList.toggle('hidden', e.target.value !== 'firebase');
-    });
-    document.getElementById('generateRoomCodeBtn').addEventListener('click', () => {
-      const rand = Math.random().toString(36).slice(2, 7);
-      document.getElementById('syncRoomInput').value = `love-17-${rand}`;
-    });
-    document.getElementById('saveSyncBtn').addEventListener('click', async () => {
-      syncConfig = {
-        room: sanitizeRoomCode(document.getElementById('syncRoomInput').value),
-        provider: document.getElementById('syncProviderSelect').value,
-        firebaseUrl: document.getElementById('firebaseUrlInput').value.trim(),
-      };
-      localStorage.setItem(STORAGE_KEY_SYNC, JSON.stringify(syncConfig));
-      syncUrlWithRoom(syncConfig.room);
-      closeSyncModal();
-      setupSyncListeners();
-      await pushSyncState();
-      showNotice('Комната подключена! Постоянная ссылка обновлена.', 'success');
-    });
-
     document.getElementById('copyShareLinkBtn').addEventListener('click', () => {
-      const url = buildPermanentShareUrl();
+      const link = new URL(location.href);
+      link.searchParams.delete('role');
+      const url = link.toString();
       const ta = document.createElement('textarea');
       ta.value = url;
       document.body.appendChild(ta);
@@ -1573,7 +1297,7 @@
       document.body.removeChild(ta);
     });
 
-    document.getElementById('forceSyncBtn').addEventListener('click', () => pullSyncState(false));
+    document.getElementById('forceSyncBtn').addEventListener('click', safePull);
 
     /* Admin actions */
     document.getElementById('openAdminBtn').addEventListener('click', openAdminModal);
@@ -1588,21 +1312,21 @@
         return {
           id: tile.id,
           emoji: (emojiEl?.value || tile.emoji).trim() || tile.emoji,
-          chance: Math.max(1, Math.min(100, Number(chanceEl?.value) || tile.chance)),
+          price: Math.max(1, Number(chanceEl?.value) || 100),
           wish: (wishEl?.value || tile.wish).trim() || tile.wish,
         };
       });
       wishesConfig = updated;
       closeAdminModal();
       renderGrid();
-      await pushSyncState();
+      await dbPatch({ wishes: wishesConfig });
       showNotice('Пожелания и шансы сохранены и отправлены в комнату!', 'success');
     });
 
     document.getElementById('resetProgressBtn').addEventListener('click', async () => {
       userState = { opened: {}, lastOpenedDate: null, overrideLimit: userState.overrideLimit, updatedAt: Date.now() };
       renderGrid();
-      await pushSyncState();
+      await dbPatch({ opened: null });
       showNotice('Прогресс открытий сброшен.', 'info');
     });
 
@@ -1632,12 +1356,9 @@
           if (Array.isArray(parsed.wishes) && parsed.wishes.length === TOTAL_TILES) {
             wishesConfig = parsed.wishes;
           }
-          if (parsed.state && typeof parsed.state === 'object') {
-            userState = { ...userState, ...parsed.state, updatedAt: Date.now() };
-          }
           openAdminModal();
           renderGrid();
-          await pushSyncState();
+          await dbPatch({ wishes: wishesConfig });
           showNotice('JSON импортирован!', 'success');
         } catch {
           showNotice('Ошибка чтения JSON-файла.', 'error');
@@ -1646,9 +1367,15 @@
       reader.readAsText(file);
     });
 
+    document.getElementById('grantBtn').addEventListener('click', async () => {
+      const n = Math.round(Number(document.getElementById('grantInput').value));
+      if (!adminReady || !n) return;
+      await dbPatch({}, { granted: n });
+      showNotice(`Начислено ${n} ❄️`, 'success');
+    });
+
     /* Initial boot */
     applyPalette(paletteConfig);
-    applyHashSnapshotIfPresent();
     applyQueryRoomIfPresent();
     renderGrid();
     setupSyncListeners();
